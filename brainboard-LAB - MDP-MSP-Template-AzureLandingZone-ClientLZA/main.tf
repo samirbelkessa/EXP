@@ -2892,6 +2892,8 @@ module "s02-sentinel-v2" {
     location              = var.default_location
     sentinel_sp_object_id = var.cloudflare_sentinel_sp_object_id
     storage_allowed_ips   = var.cloudflare_logpush_allowed_ips
+
+    install_content_hub_solution = var.cloudflare_install_content_hub_solution
   } : null
 
   count = local.s02_can_deploy ? 1 : 0

@@ -902,6 +902,12 @@ variable "client_firewall_net_rules" {
   }
 }
 
+variable "cloudflare_install_content_hub_solution" {
+  description = "Install the Cloudflare Content Hub solution (connector definition, parser, workbook, rule templates) from Terraform. Set to false when the solution is installed manually on the workspace. Only used when sentinel_data_connectors.cloudflare = true."
+  type        = bool
+  default     = false
+}
+
 variable "cloudflare_logpush_allowed_ips" {
   description = "Cloudflare Logpush egress IP ranges allowed on the storage account. Empty list = public endpoint (SAS-only protection)."
   type        = list(string)
