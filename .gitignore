@@ -1,0 +1,10 @@
+# State Terraform (contient des secrets)
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Répertoires et fichiers locaux
+.terraform/
+*.tfplan
+crash.log
+crash.*.log
