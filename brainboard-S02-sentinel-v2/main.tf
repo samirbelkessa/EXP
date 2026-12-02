@@ -144,14 +144,14 @@ resource "azurerm_storage_container" "cloudflare" {
 }
 
 resource "azurerm_storage_queue" "cloudflare" {
-  storage_account_name = azurerm_storage_account.cloudflare[0].name
-  name                 = var.cloudflare_ccf.queue_name
+  storage_account_id = azurerm_storage_account.cloudflare[0].id
+  name               = var.cloudflare_ccf.queue_name
   count                = local.cloudflare_enabled ? 1 : 0
 }
 
 resource "azurerm_storage_queue" "cloudflare_dlq" {
-  storage_account_name = azurerm_storage_account.cloudflare[0].name
-  name                 = var.cloudflare_ccf.dlq_name
+  storage_account_id = azurerm_storage_account.cloudflare[0].id
+  name               = var.cloudflare_ccf.dlq_name
   count                = local.cloudflare_enabled ? 1 : 0
 }
 
