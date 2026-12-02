@@ -143,6 +143,7 @@ cloudflare_logpush_allowed_ips = [
   "172.209.80.176/30",
   "172.209.193.0/30",
 ]
+cloudflare_install_content_hub_solution = true
 cloudflare_sentinel_sp_object_id = "e2475ca3-96a5-4010-a188-25d2f8b65c7c"
 cloudflare_storage_account_name  = "aaapaea1stacfcn01"
 connectivity_cost_center         = "aaa"

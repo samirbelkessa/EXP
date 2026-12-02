@@ -16,7 +16,7 @@ EOT
 }
 
 variable "cloudflare_ccf" {
-  description = "Configuration for the Cloudflare CCF connector. Used only when data_connectors.cloudflare = true. Prerequisites: Cloudflare Enterprise plan with Logpush job (SAS token in Cloudflare dashboard only, never in Terraform); service principal of Microsoft app 4f05ce56-95b6-4612-9d98-a45c8cc33f9f must exist in tenant (pass its object ID in sentinel_sp_object_id); Cloudflare Content Hub solution installed on the workspace."
+  description = "Configuration for the Cloudflare CCF connector. Used only when data_connectors.cloudflare = true. Prerequisites: Cloudflare Enterprise plan with Logpush job (SAS token in Cloudflare dashboard only, never in Terraform); service principal of Microsoft app 4f05ce56-95b6-4612-9d98-a45c8cc33f9f must exist in tenant (pass its object ID in sentinel_sp_object_id); Cloudflare Content Hub solution installed on the workspace (manually, or by this module when install_content_hub_solution = true)."
   type = object({
     storage_account_name  = string
     resource_group_name   = optional(string) # Defaults to var.resource_group_name
@@ -28,6 +28,9 @@ variable "cloudflare_ccf" {
     table_retention_days  = optional(number, 90)
     storage_allowed_ips   = optional(list(string), []) # Cloudflare egress IPs; empty = public endpoint
     table_plan            = optional(string, "Analytics")
+    # Install the Cloudflare Content Hub solution from Terraform (false = installed manually beforehand)
+    install_content_hub_solution = optional(bool, false)
+    content_hub_solution_id      = optional(string, "cloudflare.azure-sentinel-solution-cloudflare-ccf")
   })
   default = null
 }

@@ -144,14 +144,14 @@ resource "azurerm_storage_container" "cloudflare" {
 }
 
 resource "azurerm_storage_queue" "cloudflare" {
-  storage_account_name = azurerm_storage_account.cloudflare[0].name
-  name                 = var.cloudflare_ccf.queue_name
+  storage_account_id = azurerm_storage_account.cloudflare[0].id
+  name               = var.cloudflare_ccf.queue_name
   count                = local.cloudflare_enabled ? 1 : 0
 }
 
 resource "azurerm_storage_queue" "cloudflare_dlq" {
-  storage_account_name = azurerm_storage_account.cloudflare[0].name
-  name                 = var.cloudflare_ccf.dlq_name
+  storage_account_id = azurerm_storage_account.cloudflare[0].id
+  name               = var.cloudflare_ccf.dlq_name
   count                = local.cloudflare_enabled ? 1 : 0
 }
 
@@ -245,6 +245,73 @@ resource "azapi_resource" "cloudflare_table" {
   }
 }
 
+# Content Hub solution (optional): provides the CloudflareDefinition connector
+# definition plus parser, workbook, hunting queries and analytics rule templates.
+data "azapi_resource" "cloudflare_workspace" {
+  count       = local.cloudflare_solution_enabled ? 1 : 0
+  type        = "Microsoft.OperationalInsights/workspaces@2023-09-01"
+  resource_id = var.log_analytics_workspace_id
+}
+
+data "azapi_resource_list" "cloudflare_solution" {
+  count = local.cloudflare_solution_enabled ? 1 : 0
+
+  depends_on = [
+    azurerm_sentinel_log_analytics_workspace_onboarding.this,
+  ]
+  type      = "Microsoft.SecurityInsights/contentProductPackages@2024-09-01"
+  parent_id = var.log_analytics_workspace_id
+  query_parameters = {
+    "$filter" = ["properties/contentId eq '${var.cloudflare_ccf.content_hub_solution_id}'"]
+  }
+  response_export_values = ["value"]
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.output.value) > 0
+      error_message = "Content Hub solution '${var.cloudflare_ccf.content_hub_solution_id}' was not found in the Sentinel catalog of this workspace."
+    }
+  }
+}
+
+data "azapi_resource" "cloudflare_solution" {
+  count                  = local.cloudflare_solution_enabled ? 1 : 0
+  type                   = "Microsoft.SecurityInsights/contentProductPackages@2024-09-01"
+  parent_id              = var.log_analytics_workspace_id
+  name                   = data.azapi_resource_list.cloudflare_solution[0].output.value[0].name
+  response_export_values = ["properties.packagedContent", "properties.version"]
+}
+
+resource "azapi_resource" "cloudflare_solution" {
+  count                     = local.cloudflare_solution_enabled ? 1 : 0
+  type                      = "Microsoft.Resources/deployments@2022-09-01"
+  schema_validation_enabled = false
+  parent_id                 = local.workspace_rg_id
+  name                      = "sentinel-solution-cloudflare"
+  body = {
+    properties = {
+      mode     = "Incremental"
+      template = data.azapi_resource.cloudflare_solution[0].output.properties.packagedContent
+      parameters = {
+        workspace = {
+          value = local.workspace_name
+        }
+        "workspace-location" = {
+          value = data.azapi_resource.cloudflare_workspace[0].location
+        }
+      }
+    }
+  }
+
+  # Installed once; later versions are updated from the Content Hub, so a new
+  # catalog version does not show up as a change on every plan.
+  lifecycle {
+    ignore_changes = [
+      body,
+    ]
+  }
+}
+
 resource "azapi_resource" "cloudflare_dcr" {
   count = local.cloudflare_enabled ? 1 : 0
 
@@ -285,6 +352,7 @@ resource "azapi_resource" "cloudflare_connector" {
     azurerm_role_assignment.sentinel_blob_reader,
     azurerm_role_assignment.sentinel_queue_contributor,
     azurerm_eventgrid_system_topic_event_subscription.cloudflare,
+    azapi_resource.cloudflare_solution,
   ]
   type                      = "Microsoft.SecurityInsights/dataConnectors@2022-12-01-preview"
   schema_validation_enabled = false

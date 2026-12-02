@@ -3,6 +3,8 @@ locals {
 
   cloudflare_rg_name = local.cloudflare_enabled ? coalesce(var.cloudflare_ccf.resource_group_name, var.resource_group_name) : null
 
+  cloudflare_solution_enabled = local.cloudflare_enabled && try(var.cloudflare_ccf.install_content_hub_solution, false)
+
   default_tags = {
     ManagedBy = "Terraform"
     Module    = "S02-sentinel"
@@ -33,5 +35,9 @@ locals {
   subscription_id = regex("^/subscriptions/([^/]+)/", var.log_analytics_workspace_id)[0]
 
   tags = merge(local.default_tags, var.tags)
+
+  workspace_name = regex("/workspaces/([^/]+)$", var.log_analytics_workspace_id)[0]
+
+  workspace_rg_id = regex("^(/subscriptions/[^/]+/resourceGroups/[^/]+)/", var.log_analytics_workspace_id)[0]
 
 }
