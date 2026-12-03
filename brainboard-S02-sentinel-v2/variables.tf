@@ -35,6 +35,12 @@ variable "cloudflare_ccf" {
   default = null
 }
 
+variable "content_hub_solutions" {
+  description = "Content IDs of the Content Hub solutions to install on the Sentinel workspace (for example azuresentinel.azure-sentinel-solution-syslog). Empty = nothing is installed. Installing a solution only adds its templates: connectors and rules still have to be enabled."
+  type        = set(string)
+  default     = []
+}
+
 variable "customer_managed_key_enabled" {
   description = "Enable customer managed key for Sentinel."
   type        = bool

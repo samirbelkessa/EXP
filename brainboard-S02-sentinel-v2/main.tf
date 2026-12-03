@@ -312,6 +312,72 @@ resource "azapi_resource" "cloudflare_solution" {
   }
 }
 
+# Content Hub solutions (optional list): each one is read from the Sentinel
+# catalog and its template deployed on the workspace resource group.
+data "azapi_resource" "content_hub_workspace" {
+  count       = length(var.content_hub_solutions) > 0 ? 1 : 0
+  type        = "Microsoft.OperationalInsights/workspaces@2023-09-01"
+  resource_id = var.log_analytics_workspace_id
+}
+
+data "azapi_resource_list" "content_hub_solution" {
+  for_each = var.content_hub_solutions
+
+  depends_on = [
+    azurerm_sentinel_log_analytics_workspace_onboarding.this,
+  ]
+  type      = "Microsoft.SecurityInsights/contentProductPackages@2024-09-01"
+  parent_id = var.log_analytics_workspace_id
+  query_parameters = {
+    "$filter" = ["properties/contentId eq '${each.value}'"]
+  }
+  response_export_values = ["value"]
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.output.value) > 0
+      error_message = "Content Hub solution '${each.value}' was not found in the Sentinel catalog of this workspace."
+    }
+  }
+}
+
+data "azapi_resource" "content_hub_solution" {
+  for_each               = var.content_hub_solutions
+  type                   = "Microsoft.SecurityInsights/contentProductPackages@2024-09-01"
+  parent_id              = var.log_analytics_workspace_id
+  name                   = data.azapi_resource_list.content_hub_solution[each.key].output.value[0].name
+  response_export_values = ["properties.packagedContent", "properties.version"]
+}
+
+resource "azapi_resource" "content_hub_solution" {
+  for_each                  = var.content_hub_solutions
+  type                      = "Microsoft.Resources/deployments@2022-09-01"
+  schema_validation_enabled = false
+  parent_id                 = local.workspace_rg_id
+  name                      = substr(each.value, 0, 64)
+  body = {
+    properties = {
+      mode     = "Incremental"
+      template = data.azapi_resource.content_hub_solution[each.key].output.properties.packagedContent
+      parameters = {
+        workspace = {
+          value = local.workspace_name
+        }
+        "workspace-location" = {
+          value = data.azapi_resource.content_hub_workspace[0].location
+        }
+      }
+    }
+  }
+
+  # Installed once; later versions are updated from the Content Hub.
+  lifecycle {
+    ignore_changes = [
+      body,
+    ]
+  }
+}
+
 resource "azapi_resource" "cloudflare_dcr" {
   count = local.cloudflare_enabled ? 1 : 0
 

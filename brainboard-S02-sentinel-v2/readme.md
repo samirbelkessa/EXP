@@ -60,6 +60,7 @@ These are managed via AMA DCRs, azapi, diagnostic settings, or Logic Apps:
 | `data_connectors` | `object` (17 fields) | Most disabled | Feature flags per connector (incl. `cloudflare`) |
 | `defender_for_cloud_subscriptions` | `map(string)` | `{}` | Sub name → sub ID for multi-sub Defender connector |
 | `cloudflare_ccf` | `object` | `null` | Cloudflare CCF configuration — required when `data_connectors.cloudflare = true` (see dedicated section) |
+| `content_hub_solutions` | `set(string)` | `[]` | Content IDs of Content Hub solutions to install on the workspace (templates only; connectors and rules still have to be enabled). Installed once, later versions are updated from the Content Hub |
 
 ### Features
 
