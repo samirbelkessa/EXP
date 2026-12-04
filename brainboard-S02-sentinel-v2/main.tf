@@ -371,9 +371,12 @@ resource "azapi_resource" "content_hub_solution" {
   }
 
   # Installed once; later versions are updated from the Content Hub.
+  # schema_validation_enabled is ignored so an imported deployment does not
+  # show up as a change.
   lifecycle {
     ignore_changes = [
       body,
+      schema_validation_enabled,
     ]
   }
 }
